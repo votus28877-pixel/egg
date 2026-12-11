@@ -20,8 +20,9 @@
     color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
     font-weight:400;
-    /* 화면 폭에 맞춰 글자 크기를 줄여, 어떤 폰에서도 줄바꿈 없이 한 화면에 들어오게 */
-    font-size:min(15px, calc((100vw - 34px) / 30.8));
+    /* 화면 폭·높이에 맞춰 글자 크기를 줄여, 어떤 폰에서도 줄바꿈 없이 한 화면에 들어오게 */
+    font-size:min(14.5px, calc((100vw - 34px) / 28));
+    font-size:min(14.5px, calc((100vw - 34px) / 28), calc((100dvh - 56px) / 41.5));
     line-height:1.78;
     letter-spacing:0;
     word-break:keep-all;
