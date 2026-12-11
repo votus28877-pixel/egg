@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>egg mobile preview</title>
+<style>
+  html,body{margin:0;padding:0;background:#FFFFFF}
+  #stage{transform-origin:0 0}
+  iframe{border:0;display:block;width:390px;height:700px;background:#FFFFFF}
+</style>
+</head>
+<body>
+<div id="stage"><iframe id="f" src="./index.html" scrolling="no"></iframe></div>
+<script>
+const p = new URLSearchParams(location.search);
+const w = +(p.get('w') || 390), h = +(p.get('h') || 700);
+const z = +(p.get('z') || 1);
+const f = document.getElementById('f');
+f.style.width = w + 'px';
+f.style.height = h + 'px';
+document.getElementById('stage').style.transform = 'scale(' + z + ')';
+
+window.__measure = async () => {
+  const win = f.contentWindow, doc = f.contentDocument;
+  if (doc.fonts && doc.fonts.ready) { await doc.fonts.ready; }
+  await new Promise(r => setTimeout(r, 300));
+  const body = doc.body;
+  const cs = getComputedStyle(body);
+  const p0 = doc.querySelector('main');
+  const avail = p0.clientWidth - parseFloat(getComputedStyle(p0).paddingLeft) - parseFloat(getComputedStyle(p0).paddingRight);
+  // 각 <br> 구간의 실제 렌더 폭을 재서 줄바꿈(자동 개행)이 생기는지 확인
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  const ls = parseFloat(cs.letterSpacing) || 0;
+  const segs = [];
+  doc.querySelectorAll('main p, main h1').forEach(el => {
+    const ectx = getComputedStyle(el);
+    ctx.font = ectx.fontWeight + ' ' + ectx.fontSize + ' ' + ectx.fontFamily;
+    const els = parseFloat(ectx.letterSpacing) || 0;
+    let seg = '';
+    const push = () => {
+      if (!seg) return;
+      const wpx = ctx.measureText(seg).width + els * seg.length;
+      segs.push({text: seg.slice(0, 18), width: Math.round(wpx)});
+      seg = '';
+    };
+    el.childNodes.forEach(n => {
+      if (n.nodeName === 'BR') push();
+      else if (n.nodeType === 3) seg += n.textContent;
+    });
+    push();
+  });
+  const widest = segs.reduce((a, b) => b.width > a.width ? b : a, segs[0]);
+  return {
+    viewport: win.innerWidth + 'x' + win.innerHeight,
+    bodyBg: cs.backgroundColor,
+    fontSize: cs.fontSize,
+    lineHeight: cs.lineHeight,
+    mainWidth: Math.round(p0.getBoundingClientRect().width),
+    textAvailWidth: Math.round(avail),
+    widestLineWidth: widest.width,
+    widestLine: widest.text,
+    linesOverflowing: segs.filter(s => s.width > avail).length,
+    scrollHeight: doc.documentElement.scrollHeight,
+    innerHeight: win.innerHeight,
+    scrollWidth: doc.documentElement.scrollWidth,
+    fitsNoScroll: doc.documentElement.scrollHeight <= win.innerHeight && doc.documentElement.scrollWidth <= win.innerWidth,
+    mainTop: Math.round(p0.getBoundingClientRect().top),
+    contentHeight: Math.round(doc.querySelector('main').scrollHeight)
+  };
+};
+</script>
+</body>
+</html>
